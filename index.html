@@ -1298,13 +1298,17 @@ const LANG0 = (() => {
   try { const s = localStorage.getItem('modelValueMap.lang'); if (s === 'en' || s === 'zh') return s; } catch (e) {}
   return 'en';
 })();
-function urlKeys(name, list) {  // ?vendor= / ?maker= 逗号分隔的 key；没给或全不认识就全选
-  const all = list.map(v => v.key), q = (new URLSearchParams(location.search).get(name) || '').split(',').filter(k => all.includes(k));
-  return new Set(q.length ? q : all);
+const DEFAULT_VENDORS = ['anthropic', 'openai', 'gemini', 'muse', 'grok', 'zhipu', 'kimi', 'minimax', 'mimo', 'qwen', 'stepfun', 'deepseek'];
+function urlKeys(name, list, fallback) {  // ?vendor= / ?maker= 逗号分隔的 key；?vendor=all 全选；没给或全不认识就用 fallback（默认全选）
+  const all = list.map(v => v.key), raw = new URLSearchParams(location.search).get(name) || '';
+  if (raw === 'all') return new Set(all);
+  const q = raw.split(',').filter(k => all.includes(k));
+  const fb = fallback ? fallback.filter(k => all.includes(k)) : all;
+  return new Set(q.length ? q : fb.length ? fb : all);
 }
 const state = {
   lang: LANG0,
-  vendors: urlKeys('vendor', DATA.vendors),
+  vendors: urlKeys('vendor', DATA.vendors, DEFAULT_VENDORS),
   makers: urlKeys('maker', DATA.makers),   // 模型厂商（按 AA creator），和 vendors 取交集
   tiers: new Set(TIERS.map(t => t.key)),
   plans: new Set(DATA.plans.map(p => p.vkey + '|' + p.plan)),
